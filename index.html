@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2a22">
+<title>Un regalo de Navidad</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='14' y='38' width='72' height='52' rx='6' fill='%23b3262e'/><rect x='43' y='38' width='14' height='52' fill='%23f0c674'/></svg>">
+<style>
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: radial-gradient(circle at 50% 42%, #1c4a3b 0%, #0e2a22 62%, #091c17 100%);
+    color: #f6efe0;
+    font-family: Georgia, "Times New Roman", serif;
+    overflow: hidden;
+    -webkit-tap-highlight-color: transparent;
+  }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  main {
+    position: relative; min-height: 100%; padding: 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 30px; text-align: center;
+  }
+  h1 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 9vw, 4rem); line-height: 1.1; }
+  button {
+    font: inherit; color: inherit; background: none; border: 0; padding: 12px;
+    cursor: pointer; border-radius: 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 22px;
+  }
+  button:focus-visible { outline: 3px solid #f0c674; outline-offset: 6px; }
+  svg { width: min(52vw, 220px); height: auto; overflow: visible; }
+  #tapa { transition: transform .6s cubic-bezier(.3,1.5,.5,1); transform-origin: 100px 78px; }
+  .sonando #tapa { transform: translateY(-26px) rotate(-7deg); }
+  .espera svg { animation: latido 1.6s ease-in-out infinite; }
+  @keyframes latido { 50% { transform: scale(1.06); } }
+  #texto { font-size: 1.2rem; min-height: 1.5em; }
+  #barra { width: min(60vw, 240px); height: 4px; border-radius: 4px; background: #f6efe033; overflow: hidden; }
+  #avance { height: 100%; width: 100%; background: #f0c674; transform: scaleX(0); transform-origin: left; }
+  @media (prefers-reduced-motion: reduce) {
+    .espera svg { animation: none; }
+    #tapa { transition: none; }
+  }
+</style>
+</head>
+<body>
+<canvas id="nieve" aria-hidden="true"></canvas>
+<main>
+  <h1>Feliz Navidad</h1>
+  <button id="regalo" type="button">
+    <svg viewBox="0 0 200 180" aria-hidden="true">
+      <rect x="28" y="78" width="144" height="98" rx="6" fill="#b3262e"/>
+      <rect x="88" y="78" width="24" height="98" fill="#f0c674"/>
+      <g id="tapa">
+        <path d="M100 48C78 8 40 14 48 34c5 13 30 15 52 14 22 1 47-1 52-14 8-20-30-26-52 14z" fill="none" stroke="#f0c674" stroke-width="10" stroke-linejoin="round"/>
+        <rect x="18" y="50" width="164" height="32" rx="6" fill="#cc3039"/>
+        <rect x="86" y="50" width="28" height="32" fill="#f7d58c"/>
+      </g>
+    </svg>
+    <span id="texto" aria-live="polite"></span>
+  </button>
+  <div id="barra" aria-hidden="true"><div id="avance"></div></div>
+</main>
+
+<audio id="audio" src="audio.m4a" preload="auto" autoplay playsinline></audio>
+
+<script>
+  const audio = document.getElementById('audio');
+  const texto = document.getElementById('texto');
+  const avance = document.getElementById('avance');
+  const gestos = ['pointerup', 'touchend', 'keydown'];
+
+  // Intenta sonar apenas se abre la página. Si el navegador lo bloquea,
+  // arranca con el primer toque en cualquier parte de la pantalla.
+  function sonar() {
+    return audio.play().catch(e => {
+      if (e.name === 'NotAllowedError') {
+        document.body.className = 'espera';
+        texto.textContent = 'Toca para abrir tu regalo';
+      } else if (e.name !== 'AbortError') {
+        texto.textContent = 'No se pudo cargar el audio';
+      }
+    });
+  }
+  function primerGesto() { if (audio.paused) sonar(); }
+  function quitarGestos() { gestos.forEach(g => document.removeEventListener(g, primerGesto)); }
+
+  gestos.forEach(g => document.addEventListener(g, primerGesto));
+  audio.addEventListener('playing', () => {
+    quitarGestos();
+    document.body.className = 'sonando';
+    texto.textContent = '';
+  });
+  audio.addEventListener('ended', () => {
+    document.body.className = '';
+    texto.textContent = 'Escuchar otra vez';
+  });
+  document.getElementById('regalo').addEventListener('click', () => {
+    if (audio.paused) sonar();
+  });
+  sonar();
+
+  // Nieve y barra de avance
+  const lienzo = document.getElementById('nieve'), c = lienzo.getContext('2d');
+  const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let copos = [];
+  function medir() {
+    const d = Math.min(devicePixelRatio || 1, 2);
+    lienzo.width = innerWidth * d; lienzo.height = innerHeight * d;
+    c.setTransform(d, 0, 0, d, 0, 0);
+    copos = Array.from({ length: Math.min(110, innerWidth / 7) }, () => ({
+      x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+      r: 1 + Math.random() * 2.4, v: .3 + Math.random() * .8, f: Math.random() * 6.28
+    }));
+  }
+  addEventListener('resize', medir); medir();
+  function cuadro(t) {
+    c.clearRect(0, 0, innerWidth, innerHeight);
+    c.fillStyle = 'rgba(255,255,255,.7)';
+    for (const p of copos) {
+      if (!quieto) {
+        p.y += p.v; p.x += Math.sin(t / 1400 + p.f) * .3;
+        if (p.y > innerHeight + 5) { p.y = -5; p.x = Math.random() * innerWidth; }
+      }
+      c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
+    }
+    avance.style.transform = 'scaleX(' + (audio.duration ? audio.currentTime / audio.duration : 0) + ')';
+    requestAnimationFrame(cuadro);
+  }
+  requestAnimationFrame(cuadro);
+</script>
+</body>
+</html>
