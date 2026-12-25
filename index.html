@@ -10,42 +10,63 @@
   * { box-sizing: border-box; }
   html, body { height: 100%; margin: 0; }
   body {
-    background: radial-gradient(circle at 50% 42%, #1c4a3b 0%, #0e2a22 62%, #091c17 100%);
+    background: #0e2a22 radial-gradient(circle at 50% 42%, #1c4a3b 0%, #0e2a22 62%, #091c17 100%) fixed;
     color: #f6efe0;
     font-family: Georgia, "Times New Roman", serif;
-    overflow: hidden;
     -webkit-tap-highlight-color: transparent;
   }
   canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  main {
-    position: relative; min-height: 100%; padding: 24px;
+  section {
+    position: relative; min-height: 100vh; min-height: 100svh; padding: 28px 24px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 30px; text-align: center;
   }
+  [hidden] { display: none !important; }
   h1 { margin: 0; font-weight: 400; font-size: clamp(2.2rem, 9vw, 4rem); line-height: 1.1; }
-  button {
-    font: inherit; color: inherit; background: none; border: 0; padding: 12px;
-    cursor: pointer; border-radius: 20px;
+  button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+  button:focus-visible { outline: 3px solid #f0c674; outline-offset: 6px; }
+
+  #regalo {
+    background: none; border: 0; padding: 12px; border-radius: 20px; font-size: 1.2rem;
     display: flex; flex-direction: column; align-items: center; gap: 22px;
   }
-  button:focus-visible { outline: 3px solid #f0c674; outline-offset: 6px; }
-  svg { width: min(52vw, 220px); height: auto; overflow: visible; }
-  #tapa { transition: transform .6s cubic-bezier(.3,1.5,.5,1); transform-origin: 100px 78px; }
-  .sonando #tapa { transform: translateY(-26px) rotate(-7deg); }
-  .espera svg { animation: latido 1.6s ease-in-out infinite; }
+  #regalo svg { width: min(52vw, 220px); height: auto; overflow: visible; animation: latido 1.6s ease-in-out infinite; }
   @keyframes latido { 50% { transform: scale(1.06); } }
-  #texto { font-size: 1.2rem; min-height: 1.5em; }
-  #barra { width: min(60vw, 240px); height: 4px; border-radius: 4px; background: #f6efe033; overflow: hidden; }
-  #avance { height: 100%; width: 100%; background: #f0c674; transform: scaleX(0); transform-origin: left; }
+  #tapa { transition: transform .8s cubic-bezier(.2,.9,.4,1), opacity .8s; transform-origin: 100px 60px; }
+  .abriendo #tapa { transform: translate(30px, -150px) rotate(35deg); opacity: 0; }
+  .abriendo #regalo svg { animation: none; }
+  .abriendo #inicio { opacity: 0; transition: opacity .4s .6s; }
+
+  #mensaje { gap: 34px; }
+  #carta { margin: 0; max-width: 30ch; font-size: clamp(1.3rem, 5.4vw, 1.75rem); line-height: 1.5; text-wrap: pretty; }
+  #carta span, #final { opacity: 0; transform: translateY(10px); transition: opacity 1s, transform 1s; }
+  #carta span.ver, #final.ver { opacity: 1; transform: none; }
+  #final { visibility: hidden; display: flex; flex-direction: column; align-items: center; gap: 24px; }
+  #final.ver { visibility: visible; }
+  #volumen { display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 1.15rem; color: #f0c674; }
+  #volumen svg { width: 92px; height: auto; }
+  .onda { animation: onda 1.5s infinite; }
+  .onda:nth-of-type(2) { animation-delay: .2s; }
+  .onda:nth-of-type(3) { animation-delay: .4s; }
+  @keyframes onda { 0%, 100% { opacity: .2; } 45% { opacity: 1; } }
+  #escuchar {
+    background: #cc3039; color: #fff; border: 0; border-radius: 999px;
+    padding: 17px 34px; font-size: 1.25rem; min-width: 250px;
+    box-shadow: 0 6px 0 #861a21; transition: transform .1s, box-shadow .1s;
+  }
+  #escuchar:active { transform: translateY(5px); box-shadow: 0 1px 0 #861a21; }
+  #escuchar:disabled { background: #255445; box-shadow: none; cursor: default; }
+  #barra { width: 250px; height: 4px; border-radius: 4px; background: #f6efe033; overflow: hidden; }
+  #avance { height: 100%; background: #f0c674; transform: scaleX(0); transform-origin: left; }
   @media (prefers-reduced-motion: reduce) {
-    .espera svg { animation: none; }
-    #tapa { transition: none; }
+    #regalo svg, .onda { animation: none; }
+    #tapa, #carta span, #final { transition: none; }
   }
 </style>
 </head>
 <body>
 <canvas id="nieve" aria-hidden="true"></canvas>
-<main>
+<section id="inicio">
   <h1>Feliz Navidad</h1>
   <button id="regalo" type="button">
     <svg viewBox="0 0 200 180" aria-hidden="true">
@@ -57,53 +78,73 @@
         <rect x="86" y="50" width="28" height="32" fill="#f7d58c"/>
       </g>
     </svg>
-    <span id="texto" aria-live="polite"></span>
+    <span>Toca para abrir tu regalo</span>
   </button>
-  <div id="barra" aria-hidden="true"><div id="avance"></div></div>
-</main>
+</section>
 
-<audio id="audio" src="audio.m4a?v=3" preload="auto" autoplay playsinline></audio>
+<section id="mensaje" hidden>
+  <p id="carta" tabindex="-1" style="outline:none">
+    <span>Este regalo es muy especial, </span><span>pues alguien que ha estado contigo en las buenas y en las malas, </span><span>escuchándote cuando nadie quiso acompañarte </span><span>y hablándote cuando más perdida estabas, </span><span>quiere decirte algo muy especial...</span>
+  </p>
+  <div id="final">
+    <div id="volumen">
+      <svg viewBox="0 0 120 90" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round" aria-hidden="true">
+        <path d="M10 32h18l24-20v66L28 58H10z" fill="currentColor" stroke-linejoin="round"/>
+        <g><path class="onda" d="M67 33q9 12 0 24"/><path class="onda" d="M81 23q18 22 0 44"/><path class="onda" d="M95 13q27 32 0 64"/></g>
+      </svg>
+      <span>Sube el volumen</span>
+    </div>
+    <button id="escuchar" type="button">Escuchar mensaje</button>
+    <div id="barra" aria-hidden="true"><div id="avance"></div></div>
+  </div>
+</section>
+
+<audio id="audio" src="audio.m4a?v=3" preload="auto" playsinline></audio>
 
 <script>
-  const audio = document.getElementById('audio');
-  const texto = document.getElementById('texto');
-  const avance = document.getElementById('avance');
-  const gestos = ['pointerup', 'touchend', 'keydown'];
-
-  // Intenta sonar apenas se abre la página. Si el navegador lo bloquea,
-  // arranca con el primer toque en cualquier parte de la pantalla.
-  function sonar() {
-    return audio.play().catch(e => {
-      if (e.name === 'NotAllowedError') {
-        document.body.className = 'espera';
-        texto.textContent = 'Toca para abrir tu regalo';
-      } else if (e.name !== 'AbortError') {
-        texto.textContent = 'No se pudo cargar el audio';
-      }
-    });
-  }
-  function primerGesto() { if (audio.paused) sonar(); }
-  function quitarGestos() { gestos.forEach(g => document.removeEventListener(g, primerGesto)); }
-
-  gestos.forEach(g => document.addEventListener(g, primerGesto));
-  audio.addEventListener('playing', () => {
-    quitarGestos();
-    document.body.className = 'sonando';
-    texto.textContent = '';
-  });
-  audio.addEventListener('ended', () => {
-    document.body.className = '';
-    texto.textContent = 'Escuchar otra vez';
-  });
-  document.getElementById('regalo').addEventListener('click', () => {
-    if (audio.paused) sonar();
-  });
-  sonar();
-
-  // Nieve y barra de avance
-  const lienzo = document.getElementById('nieve'), c = lienzo.getContext('2d');
+  const $ = id => document.getElementById(id);
+  const audio = $('audio'), escuchar = $('escuchar'), avance = $('avance');
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let confeti = [];
+
+  // 1. Abrir el regalo y mostrar el mensaje frase por frase
+  $('regalo').addEventListener('click', () => {
+    if (document.body.className) return;
+    document.body.className = 'abriendo';
+    explosion();
+    setTimeout(() => {
+      $('inicio').hidden = true;
+      $('mensaje').hidden = false;
+      scrollTo(0, 0);
+      $('carta').focus({ preventScroll: true });
+      const partes = [...document.querySelectorAll('#carta span'), $('final')];
+      partes.forEach((p, i) => setTimeout(() => p.classList.add('ver'), quieto ? 50 : 200 + i * 1700));
+    }, 1000);
+  });
+
+  // 2. El audio solo suena con el botón
+  escuchar.addEventListener('click', () => {
+    audio.currentTime = 0;
+    audio.play().then(explosion).catch(() => {
+      escuchar.disabled = false;
+      escuchar.textContent = 'Toca otra vez para escuchar';
+    });
+  });
+  audio.addEventListener('playing', () => { escuchar.disabled = true; escuchar.textContent = 'Escuchando...'; });
+  audio.addEventListener('pause', () => { escuchar.disabled = false; escuchar.textContent = 'Escuchar otra vez'; });
+
+  // Nieve, confeti y barra de avance
+  const lienzo = $('nieve'), c = lienzo.getContext('2d');
   let copos = [];
+  function explosion() {
+    if (quieto) return;
+    const colores = ['#f0c674', '#cc3039', '#f6efe0', '#5fae8c'];
+    for (let i = 0; i < 90; i++) {
+      const a = Math.random() * 6.283, v = 3 + Math.random() * 9;
+      confeti.push({ x: innerWidth / 2, y: innerHeight * .55, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 4,
+        g: Math.random() * 6, l: 5 + Math.random() * 6, k: colores[i % 4], vida: 1 });
+    }
+  }
   function medir() {
     const d = Math.min(devicePixelRatio || 1, 2);
     lienzo.width = innerWidth * d; lienzo.height = innerHeight * d;
@@ -116,13 +157,19 @@
   addEventListener('resize', medir); medir();
   function cuadro(t) {
     c.clearRect(0, 0, innerWidth, innerHeight);
-    c.fillStyle = 'rgba(255,255,255,.7)';
+    c.fillStyle = 'rgba(255,255,255,.5)';
     for (const p of copos) {
       if (!quieto) {
         p.y += p.v; p.x += Math.sin(t / 1400 + p.f) * .3;
         if (p.y > innerHeight + 5) { p.y = -5; p.x = Math.random() * innerWidth; }
       }
       c.beginPath(); c.arc(p.x, p.y, p.r, 0, 6.283); c.fill();
+    }
+    confeti = confeti.filter(p => p.vida > 0);
+    for (const p of confeti) {
+      p.x += p.vx; p.y += p.vy; p.vy += .22; p.vx *= .985; p.g += .15; p.vida -= .012;
+      c.save(); c.globalAlpha = Math.max(p.vida, 0); c.translate(p.x, p.y); c.rotate(p.g);
+      c.fillStyle = p.k; c.fillRect(-p.l / 2, -p.l / 4, p.l, p.l / 2); c.restore();
     }
     avance.style.transform = 'scaleX(' + (audio.duration ? audio.currentTime / audio.duration : 0) + ')';
     requestAnimationFrame(cuadro);
